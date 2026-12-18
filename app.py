@@ -20,7 +20,7 @@ def stats_load():
 
 def stats_save(a):
     json.dump(a, open(STATS, "w"))
-MAX_QTY = 50
+MAX_QTY = 100
 
 HTML = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"index.html"),encoding="utf-8").read()
 
