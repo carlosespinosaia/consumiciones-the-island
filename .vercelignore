@@ -10,3 +10,6 @@ bin
 tunnel.json.bak
 stock.json
 stats.*.json
+ticket_*.bin
+disenar_ticket.py
+preview

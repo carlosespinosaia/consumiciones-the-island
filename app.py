@@ -27,10 +27,28 @@ HTML = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"index.html"
 LOGO = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_island.bin"), "rb").read()
 DIAS = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"]
 
+def _bin(name):
+    try: return open(os.path.join(HERE, name), "rb").read()
+    except Exception: return None
+
+# Diseño nuevo (imágenes hechas con disenar_ticket.py). Si faltan, se usa el diseño de texto antiguo.
+TOP = {"copa": _bin("ticket_copa_top.bin"), "refresco": _bin("ticket_refresco_top.bin")}
+PIE = _bin("ticket_pie.bin")
+
 def ticket(qty, kind="copa"):
     now = datetime.datetime.now()
-    fecha = f"{DIAS[now.weekday()].upper()} {now:%d/%m/%Y}\n{now:%H:%M}".encode("cp858")
     ESC, GS = b"\x1b", b"\x1d"
+    c = lambda t: t.encode("cp858", "replace")
+    if TOP.get(kind) and PIE:
+        dia = f"{DIAS[now.weekday()].upper()} {now:%d/%m/%y}"
+        one = (ESC + b"@" + ESC + b"t" + bytes([19]) + ESC + b"a" + b"\x01"
+               + TOP[kind]
+               + ESC + b"E" + b"\x01" + c(dia + f"  {now:%H:%M}\n") + ESC + b"E" + b"\x00"
+               + PIE
+               + ESC + b"d" + b"\x02"
+               + GS + b"V" + b"\x42" + b"\x00")
+        return one * qty
+    fecha = f"{DIAS[now.weekday()].upper()} {now:%d/%m/%Y}\n{now:%H:%M}".encode("cp858")
     if kind == "copa":
         body = (b"\n" + GS + b"!" + b"\x33" + "COPA\n".encode("cp858")
                 + b"\n" + GS + b"!" + b"\x22" + "1 CONSUMICIÓN\n".encode("cp858"))
@@ -116,8 +134,9 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, d.encode())
         elif self.path == "/stats":
             if self._auth(): self._send(200, json.dumps(stats_load()).encode())
-        elif self.path == "/assets/logo-the-island-tarragona.png":
-            self._send(200, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo-the-island-tarragona.png"), "rb").read(), "image/png")
+        elif self.path.startswith("/assets/") and self.path.endswith(".png") and "/" not in self.path[8:] and ".." not in self.path:
+            try: self._send(200, open(os.path.join(HERE, "assets", self.path[8:]), "rb").read(), "image/png")
+            except Exception: self._send(404, b"{}")
         else:
             self._send(404, b"{}")
     def do_POST(self):
