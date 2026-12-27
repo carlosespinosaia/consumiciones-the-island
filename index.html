@@ -28,6 +28,7 @@ h1{margin:0;font-size:13px;font-weight:700;letter-spacing:8px;color:var(--mut);t
 .qty button:active{transform:scale(.9);background:rgba(255,255,255,.3)}
 .qty .qc{display:flex;flex-direction:column;align-items:center;min-width:120px}
 .qty span{font-size:50px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.qty small{font-size:10px;letter-spacing:3px;color:var(--mut);margin-top:3px}
+.fast{display:flex;gap:10px;margin-top:10px}.fast button{flex:1;padding:14px 0;font-size:20px;font-weight:800;border-radius:14px;border:1px solid var(--line);background:linear-gradient(140deg,rgba(255,255,255,.24),rgba(255,255,255,.08));color:#fff;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}.fast button:active{transform:scale(.96)}.fast button:disabled{opacity:.5}
 .chips{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:-6px}.chips span{font-size:11px;font-weight:700;letter-spacing:3px;color:var(--mut);margin-right:4px}.chips button{min-width:78px;padding:12px 22px;font-size:18px;font-weight:800;border-radius:99px;border:1px solid var(--line);background:linear-gradient(140deg,rgba(255,255,255,.24),rgba(255,255,255,.08));color:#fff;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:.15s}.chips button:active{transform:scale(.95)}.chips button.on{background:linear-gradient(180deg,#fff,rgba(255,255,255,.75));color:#2b1060;box-shadow:0 6px 18px rgba(40,0,100,.3)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:min(100%,960px)}
 .tk{--c1:#ff7ab8;--c2:#ff9a4a;--tint:rgba(255,110,170,.5)}.tk.tq{--c1:#3be0ff;--c2:#4d7dff;--tint:rgba(50,200,255,.5)}
@@ -71,8 +72,8 @@ td select{font-size:16px;padding:10px;border-radius:14px;background:rgba(255,255
 <div class="qty"><button onclick="ch(-1)">−</button><div class="qc"><span id="q">1</span><small>TICKETS</small></div><button onclick="ch(1)">+</button></div>
 <div class="chips"><span>TANDA RÁPIDA</span><button data-n="20" onclick="setq(20)">20</button><button data-n="50" onclick="setq(50)">50</button><button data-n="100" onclick="setq(100)">100</button></div>
 <div class="row">
- <div class="tk"><div class="card"><div class="top"><b>COPA</b><div class="n" id="nc">0</div><div class="sub">SACADAS ESTA NOCHE</div></div><div class="perf"></div><div class="bot"><button id="bc" onclick="pr('copa')"><span>IMPRIMIR COPA</span></button></div></div></div>
- <div class="tk tq"><div class="card"><div class="top"><b>REFRESCO O CERVEZA</b><div class="n" id="nn">0</div><div class="sub">SACADOS ESTA NOCHE</div></div><div class="perf"></div><div class="bot"><button id="bn" onclick="pr('refresco')"><span>IMPRIMIR REFRESCO O CERVEZA</span></button></div></div></div>
+ <div class="tk"><div class="card"><div class="top"><b>COPA</b><div class="n" id="nc">0</div><div class="sub">SACADAS ESTA NOCHE</div></div><div class="perf"></div><div class="bot"><button id="bc" onclick="pr('copa')"><span>IMPRIMIR COPA</span></button><div class="fast"><button onclick="pr('copa',50)">50</button><button onclick="pr('copa',100)">100</button></div></div></div></div>
+ <div class="tk tq"><div class="card"><div class="top"><b>REFRESCO O CERVEZA</b><div class="n" id="nn">0</div><div class="sub">SACADOS ESTA NOCHE</div></div><div class="perf"></div><div class="bot"><button id="bn" onclick="pr('refresco')"><span>IMPRIMIR REFRESCO O CERVEZA</span></button><div class="fast"><button onclick="pr('refresco',50)">50</button><button onclick="pr('refresco',100)">100</button></div></div></div></div>
 </div>
 <div id="msg"></div>
 <div id="loc" style="display:none;width:min(100%,900px);background:#3a2a00;border:2px solid var(--ac);border-radius:16px;padding:16px;text-align:center;font-size:18px">
@@ -119,15 +120,16 @@ function render(){const a=load();let c=0,n=0;const h={};
  $('kp').textContent=top===null?'–':top+':00';
  $('bars').innerHTML=ORDER.map(x=>`<i style="height:${(h[x]||0)/mx*100}%">${h[x]?'<s>'+h[x]+'</s>':''}</i>`).join('');
  $('lab').innerHTML=ORDER.map(x=>`<span>${x}h</span>`).join('')}
-async function pr(t){
+async function pr(t,n){
+ if(n)q=n;
  if(q>1&&!confirm('¿Imprimir '+q+' tickets de '+(t==='copa'?'COPA':'REFRESCO O CERVEZA')+'?'))return;
- ['bc','bn'].forEach(i=>$(i).disabled=true);$('msg').textContent='Enviando…';
+ document.querySelectorAll('.bot button').forEach(b=>b.disabled=true);$('msg').textContent='Enviando…';
  try{const r=await api('/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({qty:q,type:t})});
   const j=await r.json();if(!j.ok)throw new Error(j.error);
   await refresh();
   $('msg').textContent='Enviado ('+q+'). Comprueba que ha salido el papel.';q=1;sync();
  }catch(e){$('loc').style.display='block';$('msg').textContent='ERROR: no se pudo imprimir. ¿Está abierta la app «Tickets COPA.command» y la impresora encendida? ('+e.message+')'}
- ['bc','bn'].forEach(i=>$(i).disabled=false)}
+ document.querySelectorAll('.bot button').forEach(b=>b.disabled=false)}
 function csv(){const a=load();const s='fecha_hora,tipo,cantidad\n'+a.map(e=>new Date(e.ts).toLocaleString('es-ES')+','+e.t+','+e.n).join('\n');
  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));l.download='consumiciones-'+new Date().toISOString().slice(0,10)+'.csv';l.click()}
 async function rst(){if(confirm('¿Cerrar la noche y poner todo a cero? Descarga el CSV antes si lo necesitas.')){await api('/stats/reset',{method:'POST'});refresh()}}
